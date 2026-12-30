@@ -71,7 +71,22 @@ The smoke test checks what only a deploy can: a direct call to the endpoint gets
 
 ## Cost
 
-At 1 million redirects a month, everything except Web Function memory comes to about $1.71 before the Free Tier. Memory adds $0 to $19.01 per environment, depending on how long Lambda keeps it. AWS doesn't document that. [docs/cost.md](docs/cost.md) has the full model and when a classic Lambda function is cheaper.
+At 1 million redirects a month, everything except Web Function memory comes to about $1.71 before the Free Tier. Memory adds $0 to $19.01 per environment, depending on how long Lambda keeps it. AWS doesn't document that. [docs/cost.md](docs/cost.md) has the full model and when a classic Lambda function is cheaper. Prices are a model from the AWS Price List API checked on 2026-10-15, not a measured bill — re-check them, and the undocumented environment lifetime, before relying on the totals.
+
+## When not to use this
+
+- Your traffic is sparse and spiky: a classic Lambda function that only bills
+  while a request runs can be cheaper than paying for Web Function memory while
+  an environment sits idle (see [docs/cost.md](docs/cost.md)).
+- You need a Region Web Functions hasn't reached yet, or long-lived connections
+  and background work that outlast the 1-second `SIGTERM` shutdown window.
+- Your framework keeps per-request state in module-level variables and you can't
+  move it to `AsyncLocalStorage` — with 64 concurrent requests per environment,
+  that state will leak between requests.
+
+Related InfraTales work: [agentcore-first-agent](https://github.com/InfraTales/agentcore-first-agent)
+covers the agent side of serving on AWS; this repo is the plain HTTP-serving side
+of the same story.
 
 ## More docs
 
@@ -89,4 +104,4 @@ The stack keeps the `Links` table on purpose. Delete it in the DynamoDB console 
 
 ---
 
-Created by Rahul Ladumor / InfraTales, under the MIT-0 license
+Created by [Rahul Ladumor](https://rahulladumor.com) / [InfraTales](https://github.com/InfraTales), under the MIT-0 license. More writing at [rahulladumor.com](https://rahulladumor.com).
